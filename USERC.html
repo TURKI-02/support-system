@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+    <meta charset="UTF-8">
+    <title>User Portal</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+
+    <style>
+        body {
+            direction: rtl;
+            text-align: right;
+            background-color: #f8f9fa;
+        }
+
+        /* تقسيم الصفحة */
+        .main-container {
+            display: flex;
+            height: 100vh;
+        }
+
+        /* المربع الأزرق */
+        .welcome-box {
+            width: 50%;
+            background: #0d6efd;
+            color: white;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 40px;
+        }
+
+        /* جهة تسجيل الدخول */
+        .login-container {
+            width: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .login-box {
+            width: 350px;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="main-container">
+
+    <!-- 🔵 المربع الأزرق -->
+    <div class="welcome-box">
+        <h2>مرحباً في ادارة بلاغات الدعم الفني</h2>
+        <p class="mt-2">سجل دخولك لرفع بلاغك</p>
+    </div>
+
+    <!-- 🔐 تسجيل الدخول -->
+    <div class="login-container">
+        <div id="loginPage" class="login-box">
+            <h3 class="text-center mb-4">تسجيل الدخول</h3>
+
+            <input id="username" class="form-control mb-2" placeholder="اسم المستخدم">
+            <input id="password" type="password" class="form-control mb-3" placeholder="كلمة المرور">
+
+            <button class="btn btn-primary w-100" onclick="login()">دخول</button>
+        </div>
+    </div>
+
+</div>
+
+<!-- لوحة المستخدم -->
+<div id="userPage" style="display:none;" class="container mt-5">
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h3>لوحة المستخدم</h3>
+        <button class="btn btn-danger" onclick="logout()">خروج</button>
+    </div>
+
+    <div class="card p-3 mb-4">
+        <h5>رفع بلاغ جديد</h5>
+        <div id="statusMessage" class="alert alert-success mt-2" style="display:none;"></div>
+
+        <input id="title" class="form-control mb-2" placeholder="عنوان المشكلة">
+        <textarea id="desc" class="form-control mb-2" placeholder="وصف المشكلة"></textarea>
+
+        <select id="priority" class="form-control mb-2">
+            <option value="منخفض">منخفض</option>
+            <option value="متوسط">متوسط</option>
+            <option value="خطير">خطير</option>
+        </select>
+
+        <input id="device" class="form-control mb-2" placeholder="Device ID (اختياري)">
+
+        <button class="btn btn-success w-100" onclick="addTicket()">إرسال البلاغ</button>
+    </div>
+
+    <div class="card p-3">
+        <h5>بلاغاتي السابقة</h5>
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>العنوان</th>
+                    <th>الوصف</th>
+                    <th>الأولوية</th>
+                    <th>الحالة</th>
+                </tr>
+            </thead>
+            <tbody id="myTickets"></tbody>
+        </table>
+    </div>
+
+</div>
+
+<script>
+let currentUser = "";
+
+// تسجيل الدخول (مبدئي)
+function login() {
+    let username = document.getElementById("username").value.trim();
+    let password = document.getElementById("password").value.trim();
+
+    if (!username || !password) {
+        alert("اكتب اسم المستخدم وكلمة المرور");
+        return;
+    }
+
+    currentUser = username;
+
+    document.querySelector(".main-container").style.display = "none";
+    document.getElementById("userPage").style.display = "block";
+
+    loadMyTickets();
+}
+
+function logout() {
+    currentUser = "";
+    document.querySelector(".main-container").style.display = "flex";
+    document.getElementById("userPage").style.display = "none";
+}
+
+function addTicket() {
+    let tickets = JSON.parse(localStorage.getItem("tickets")) || [];
+    let title = document.getElementById("title").value;
+    let description = document.getElementById("desc").value;
+    let priority = document.getElementById("priority").value;
+    let device = document.getElementById("device").value;
+
+    if (!title) {
+        alert("اكتب عنوان المشكلة");
+        return;
+    }
+
+    tickets.push({
+        id: Date.now(),
+        user: currentUser,
+        title: title,
+        desc: description,
+        priority: priority,
+        device: device,
+        status: "جديد"
+    });
+
+    localStorage.setItem("tickets", JSON.stringify(tickets));
+    loadMyTickets();
+    clearForm();
+    showStatusMessage("تم الإرسال بنجاح");
+}
+
+function loadMyTickets() {
+    let tickets = JSON.parse(localStorage.getItem("tickets")) || [];
+    let table = document.getElementById("myTickets");
+    table.innerHTML = "";
+
+    tickets.filter(t => t.user === currentUser)
+        .forEach(t => {
+            table.innerHTML += `
+                <tr>
+                    <td>${t.title}</td>
+                    <td>${t.desc || '-'}</td>
+                    <td>${t.priority}</td>
+                    <td>${t.status}</td>
+                </tr>`;
+        });
+}
+
+function clearForm() {
+    document.getElementById("title").value = "";
+    document.getElementById("desc").value = "";
+    document.getElementById("priority").value = "منخفض";
+    document.getElementById("device").value = "";
+}
+
+function showStatusMessage(msg) {
+    let el = document.getElementById("statusMessage");
+    el.innerText = msg;
+    el.style.display = "block";
+    setTimeout(() => el.style.display = "none", 3000);
+}
+</script>
+
+</body>
+</html>
